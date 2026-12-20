@@ -91,6 +91,34 @@ jobs:
                "R2D.gradientRect(x, y, width, 22, headerColors, 6);")
           ])
 
+          # R2D.rect takes (x, y, width, height, color, radius).
+          # CsGui was authored with the last two arguments reversed.
+          p = root / "gui/csgui/CsGui.java"
+          lines = p.read_text(encoding="utf-8").splitlines()
+          fixed = []
+          for line in lines:
+              if "R2D.rect(" in line:
+                  start = line.index("R2D.rect(") + len("R2D.rect(")
+                  end = line.rfind(")")
+                  args = []
+                  current = ""
+                  depth = 0
+                  for ch in line[start:end]:
+                      if ch == "," and depth == 0:
+                          args.append(current.strip())
+                          current = ""
+                      else:
+                          current += ch
+                          if ch in "([{":
+                              depth += 1
+                          elif ch in ")]}":
+                              depth -= 1
+                  args.append(current.strip())
+                  if len(args) == 6:
+                      line = line[:start] + ", ".join(args[:4] + [args[5], args[4]]) + line[end:]
+              fixed.append(line)
+          p.write_text("\\n".join(fixed) + "\\n", encoding="utf-8")
+
           p = root / "injection/MixinHeldItems.java"
           s = p.read_text(encoding="utf-8")
           s = s.replace("import net.minecraft.registry.Registries;\n",

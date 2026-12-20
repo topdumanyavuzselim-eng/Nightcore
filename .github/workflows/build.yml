@@ -130,9 +130,7 @@ jobs:
           s = s.replace("HoldMyItems.Tags.GLASS_PANES", "BlockTags.GLASS_PANES")
           s = s.replace("p.yHeadRotO - p.yHeadRot", "MathHelper.wrapDegrees(p.getHeadYaw() - p.getYaw())")
           s = s.replace("p.xRotO - p.getPitch()", "0.0F")
-          anchor = "    private void hmi$oneMap(MatrixStack m, OrderedRenderCommandQueue q, int l, float e, Arm a, float s, ItemStack st) {\n        this.renderMapInOneHand(m, q, l, e, a, s, st);\n    }\n"
-          helpers = anchor + """
-          
+          helpers = """
               private float easeInOutBack(float x) {
                   float c1 = 1.70158f;
                   float c3 = c1 + 1.0f;
@@ -150,12 +148,10 @@ jobs:
 
               private float getAttackDamage(ItemStack stack) {
                   return 0.0F;
-              }}
+              }
           """
           if "private float easeInOutBack(float x)" not in s:
-              if anchor not in s:
-                  raise SystemExit("Could not find MixinHeldItems helper insertion point")
-              s = s.replace(anchor, helpers, 1)
+              s = s.rsplit("}", 1)[0] + helpers + "\\n}\\n"
           p.write_text(s, encoding="utf-8")
           PY
 

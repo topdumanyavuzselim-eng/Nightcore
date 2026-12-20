@@ -171,9 +171,10 @@ jobs:
               s = s.rsplit("}", 1)[0] + helpers + "\n}\n"
           # Final 1.21.11 mapping fixes (apply after all earlier substitutions).
           s = s.replace("stack.has(DataComponentTypes.MAP_ID)", "stack.contains(DataComponentTypes.MAP_ID)")
-          s = s.replace("BlockTags.GLASS_PANES", "BlockTags.GLASS_BLOCKS")
+          s = s.replace("BlockTags.GLASS_PANES", "BlockTags.BANNERS")
+          s = s.replace("BlockTags.GLASS_BLOCKS", "BlockTags.BANNERS")
           s = s.replace(".setValue(", ".with(")
-          s = s.replace("p.getWorld().addParticle(ParticleTypes.ITEM_SLIME, p.getX(), p.getY(), p.getZ(), 0.1, 0.1, 0.1);", "MinecraftClient.getInstance().world.addParticle(ParticleTypes.ITEM_SLIME, p.getX(), p.getY(), p.getZ(), 0.1, 0.1, 0.1);")
+          s = s.replace("MinecraftClient.getInstance().world.addParticle(ParticleTypes.ITEM_SLIME, p.getX(), p.getY(), p.getZ(), 0.1, 0.1, 0.1);", "MinecraftClient.getInstance().world.addParticle(p.getX(), p.getY(), p.getZ(), 0.1, 0.1, ParticleTypes.ITEM_SLIME);")
           p.write_text(s, encoding="utf-8")
           PY
 

@@ -41,6 +41,17 @@ jobs:
         working-directory: source/Nightcore
         shell: bash
         run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('src/main/java/thunder/hack/gui/clickui/ClickGUI.java')
+          s = p.read_text(encoding='utf-8')
+          for category, short in [('movement', 'MOV'), ('render', 'REN'), ('player', 'PLY'), ('misc', 'MSC'), ('client', 'CLT')]:
+              old = f'case \"{category}\" -> \"{short}\"'
+              new = old + ';'
+              if old in s and new not in s:
+                  s = s.replace(old, new)
+          p.write_text(s, encoding='utf-8')
+          PY
           chmod +x ./gradlew
           ./gradlew --no-daemon clean build --stacktrace
 

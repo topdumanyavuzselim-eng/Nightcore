@@ -119,8 +119,25 @@ jobs:
               fixed.append(line)
           p.write_text("\n".join(fixed) + "\n", encoding="utf-8")
 
+          p = root / "gui/csgui/CsGui.java"
+          s = p.read_text(encoding="utf-8")
+          s = s.replace("R2D.rect(themeX - 3.5f, themeY - 3.5f, 7, 7, 3.5f, themeColor)",
+                        "R2D.rect(themeX - 3.5f, themeY - 3.5f, 7, 7, themeColor, 3.5f)")
+          s = s.replace("R2D.rect(knobX, toggleY + (SWITCH_HEIGHT - KNOB) / 2f, KNOB, KNOB, KNOB / 2f, col(255, 255, 255, 255 * a))",
+                        "R2D.rect(knobX, toggleY + (SWITCH_HEIGHT - KNOB) / 2f, KNOB, KNOB, col(255, 255, 255, 255 * a), KNOB / 2f)")
+          p.write_text(s, encoding="utf-8")
+
           p = root / "injection/MixinHeldItems.java"
           s = p.read_text(encoding="utf-8")
+          s = s.replace("import net.minecraft.block.Blocks;\n",
+                        "import net.minecraft.block.Blocks;\nimport net.minecraft.block.BlockState;\nimport net.minecraft.block.PaneBlock;\nimport net.minecraft.block.RepeaterBlock;\nimport net.minecraft.block.ComparatorBlock;\nimport net.minecraft.block.RedstoneTorchBlock;\nimport net.minecraft.block.CampfireBlock;\n")
+          s = s.replace("stack.has(DataComponentTypes.MAP_ID)", "stack.contains(DataComponentTypes.MAP_ID)")
+          s = s.replace("Block.getBlockFromItem(stack.getItem()).getDefaultState().is(BlockTags.GLASS_PANES)",
+                        "Block.getBlockFromItem(stack.getItem()) instanceof PaneBlock")
+          s = s.replace("blockRenderManager.getBlockModel(", "blockRenderManager.getModel(")
+          s = s.replace("p.level().addParticle(", "p.getWorld().addParticle(")
+          p.write_text(s, encoding="utf-8")
+
           s = s.replace("import net.minecraft.registry.Registries;\n",
                         "import net.minecraft.registry.Registries;\nimport net.minecraft.registry.RegistryKey;\n")
           s = s.replace("Registries.ITEM.getKey(item)", "Registries.ITEM.getKey(item).map(RegistryKey::getValue).orElse(null)")

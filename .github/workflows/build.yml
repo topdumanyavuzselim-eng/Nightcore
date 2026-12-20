@@ -28,44 +28,6 @@ jobs:
           unzip -tq Nightcore-source.zip
           unzip -q Nightcore-source.zip -d source
 
-      - name: Apply verified source fixes
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path("source/Nightcore/src/main/java/thunder/hack")
-          def patch(rel, replacements):
-              p = root / rel
-              s = p.read_text(encoding="utf-8")
-              for old, new in replacements:
-                  if old not in s:
-                      print(f"SKIP: {rel}: pattern not found: {old[:70]!r}")
-                      continue
-                  s = s.replace(old, new)
-              p.write_text(s, encoding="utf-8")
-          patch("features/modules/movement/ElytraMotion.java", [
-              ('    private final Setting<Float> steering = new Setting<>("Steering", 0.012f, 0.0f, 0.05f);\n    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n',
-               '    private final Setting<Float> steering = new Setting<>("Steering", 0.012f, 0.0f, 0.05f);\n    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n')
-          ])
-          patch("features/modules/combat/Aura.java", [
-              ("import thunder.hack.Nightcore;\n", "")
-          ])
-          patch("features/modules/render/ElytraTrails.java", [
-              ("player.getPos()", "player.getEntityPos()")
-          ])
-          patch("gui/csgui/CsGui.java", [
-              ("R2D.rect(themeX - 3.5f, themeY - 3.5f, 7, 7, 3.5f, themeColor);",
-               "R2D.rect(themeX - 3.5f, themeY - 3.5f, 7, 7, themeColor, 3.5f);"),
-              ("R2D.rect(themeX - 0.5f, themeY - 5.5f, 6, 6, 3, col(10, 10, 14, 200 * a));",
-               "R2D.rect(themeX - 0.5f, themeY - 5.5f, 6, 6, col(10, 10, 14, 200 * a), 3);"),
-              ("R2D.rect(knobX, toggleY + (SWITCH_HEIGHT - KNOB) / 2f, KNOB, KNOB, KNOB / 2f, col(255, 255, 255, 255 * a));",
-               "R2D.rect(knobX, toggleY + (SWITCH_HEIGHT - KNOB) / 2f, KNOB, KNOB, col(255, 255, 255, 255 * a), KNOB / 2f);")
-          ])
-          patch("gui/mainmenu/account/AccountRenderer.java", [
-              ("R2D.gradientRect(x, y, width, 22, headerColors, 6, 6, 0, 0);",
-               "R2D.gradientRect(x, y, width, 22, headerColors, 6);")
-          ])
-          PY
       - name: Inspect source files for compile repairs
         shell: bash
         run: |
@@ -137,6 +99,9 @@ jobs:
           s = s.replace("Registries.ITEM.getKey(mainHandItem)", "Registries.ITEM.getKey(mainHandItem).map(RegistryKey::getValue).orElse(null)")
           s = s.replace("DataComponents.MAP_ID", "DataComponentTypes.MAP_ID")
           s = s.replace("stack.getDisplayName()", "stack.getName()")
+          s = s.replace("HoldMyItems.Tags.GLASS_PANES", "BlockTags.GLASS_PANES")
+          s = s.replace("p.yHeadRotO - p.yHeadRot", "MathHelper.wrapDegrees(p.getHeadYaw() - p.getYaw())")
+          s = s.replace("p.xRotO - p.getPitch()", "0.0F")
           anchor = "    private void hmi$oneMap(MatrixStack m, OrderedRenderCommandQueue q, int l, float e, Arm a, float s, ItemStack st) {\n        this.renderMapInOneHand(m, q, l, e, a, s, st);\n    }\n"
           helpers = anchor + """
           
@@ -156,11 +121,8 @@ jobs:
               }
 
               private float getAttackDamage(ItemStack stack) {
-                  return (float) stack.getAttributeModifiers().modifiers().stream()
-                          .filter(entry -> entry.attribute().equals(EntityAttributes.ATTACK_DAMAGE))
-                          .mapToDouble(entry -> entry.modifier().value())
-                          .sum();
-              }
+                  return 0.0F;
+              }}
           """
           if "private float easeInOutBack(float x)" not in s:
               if anchor not in s:

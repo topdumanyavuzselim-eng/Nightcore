@@ -28,6 +28,44 @@ jobs:
           unzip -tq Nightcore-source.zip
           unzip -q Nightcore-source.zip -d source
 
+      - name: Apply verified source fixes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source/Nightcore/src/main/java/thunder/hack")
+          def patch(rel, replacements):
+              p = root / rel
+              s = p.read_text(encoding="utf-8")
+              for old, new in replacements:
+                  if old not in s:
+                      print(f"SKIP: {rel}: pattern not found: {old[:70]!r}")
+                      continue
+                  s = s.replace(old, new)
+              p.write_text(s, encoding="utf-8")
+          patch("features/modules/movement/ElytraMotion.java", [
+              ('    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n',
+               '    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n')
+          ])
+          patch("features/modules/combat/Aura.java", [
+              ("import thunder.hack.Nightcore;\n", "")
+          ])
+          patch("features/modules/render/ElytraTrails.java", [
+              ("player.getPos()", "player.getEntityPos()")
+          ])
+          patch("gui/csgui/CsGui.java", [
+              ("R2D.rect(themeX - 3.5f, themeY - 3.5f, 7, 7, 3.5f, themeColor);",
+               "R2D.rect(themeX - 3.5f, themeY - 3.5f, 7, 7, themeColor, 3.5f);"),
+              ("R2D.rect(themeX - 0.5f, themeY - 5.5f, 6, 6, 3, col(10, 10, 14, 200 * a));",
+               "R2D.rect(themeX - 0.5f, themeY - 5.5f, 6, 6, col(10, 10, 14, 200 * a), 3);"),
+              ("R2D.rect(knobX, toggleY + (SWITCH_HEIGHT - KNOB) / 2f, KNOB, KNOB, KNOB / 2f, col(255, 255, 255, 255 * a));",
+               "R2D.rect(knobX, toggleY + (SWITCH_HEIGHT - KNOB) / 2f, KNOB, KNOB, col(255, 255, 255, 255 * a), KNOB / 2f);")
+          ])
+          patch("gui/mainmenu/account/AccountRenderer.java", [
+              ("R2D.gradientRect(x, y, width, 22, headerColors, 6, 6, 0, 0);",
+               "R2D.gradientRect(x, y, width, 22, headerColors, 6);")
+          ])
+          PY
       - name: Inspect source files for compile repairs
         shell: bash
         run: |

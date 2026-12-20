@@ -44,8 +44,8 @@ jobs:
                   s = s.replace(old, new)
               p.write_text(s, encoding="utf-8")
           patch("features/modules/movement/ElytraMotion.java", [
-              ('    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n',
-               '    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n')
+              ('    private final Setting<Float> steering = new Setting<>("Steering", 0.012f, 0.0f, 0.05f);\n    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n',
+               '    private final Setting<Float> steering = new Setting<>("Steering", 0.012f, 0.0f, 0.05f);\n    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n')
           ])
           patch("features/modules/combat/Aura.java", [
               ("import thunder.hack.Nightcore;\n", "")

@@ -117,7 +117,7 @@ jobs:
                   if len(args) == 6:
                       line = line[:start] + ", ".join(args[:4] + [args[5], args[4]]) + line[end:]
               fixed.append(line)
-          p.write_text("\\n".join(fixed) + "\\n", encoding="utf-8")
+          p.write_text("\n".join(fixed) + "\n", encoding="utf-8")
 
           p = root / "injection/MixinHeldItems.java"
           s = p.read_text(encoding="utf-8")

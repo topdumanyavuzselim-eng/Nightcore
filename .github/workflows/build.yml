@@ -28,6 +28,27 @@ jobs:
           unzip -tq Nightcore-source.zip
           unzip -q Nightcore-source.zip -d source
 
+      - name: Inspect source files for compile repairs
+        shell: bash
+        run: |
+          echo "=== TOP LEVEL JAVA CLASSES ==="
+          find source/Nightcore/src/main/java/thunder/hack -maxdepth 2 -type f -name '*.java' | sort | head -100
+          for f in \
+            source/Nightcore/src/main/java/thunder/hack/features/modules/movement/ElytraMotion.java \
+            source/Nightcore/src/main/java/thunder/hack/features/modules/render/ElytraTrails.java \
+            source/Nightcore/src/main/java/thunder/hack/features/modules/combat/Aura.java \
+            source/Nightcore/src/main/java/thunder/hack/gui/csgui/CsGui.java \
+            source/Nightcore/src/main/java/thunder/hack/gui/mainmenu/account/AccountRenderer.java; do
+            echo "=== $f ==="
+            sed -n '1,260p' "$f"
+          done
+          echo "=== MixinHeldItems imports and affected sections ==="
+          sed -n '1,230p' source/Nightcore/src/main/java/thunder/hack/injection/MixinHeldItems.java
+          sed -n '470,550p' source/Nightcore/src/main/java/thunder/hack/injection/MixinHeldItems.java
+          sed -n '780,850p' source/Nightcore/src/main/java/thunder/hack/injection/MixinHeldItems.java
+          sed -n '900,1045p' source/Nightcore/src/main/java/thunder/hack/injection/MixinHeldItems.java
+          echo "=== ROOT ENTRY CLASSES ==="
+          find source/Nightcore/src/main/java/thunder/hack -maxdepth 1 -type f -name '*.java' -print
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:

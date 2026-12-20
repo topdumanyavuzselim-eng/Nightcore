@@ -49,6 +49,88 @@ jobs:
           sed -n '900,1045p' source/Nightcore/src/main/java/thunder/hack/injection/MixinHeldItems.java
           echo "=== ROOT ENTRY CLASSES ==="
           find source/Nightcore/src/main/java/thunder/hack -maxdepth 1 -type f -name '*.java' -print
+      - name: Apply Minecraft 1.21.11 source compatibility fixes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("source/Nightcore/src/main/java/thunder/hack")
+          def edit(rel, replacements):
+              p = root / rel
+              s = p.read_text(encoding="utf-8")
+              for old, new in replacements:
+                  if old not in s:
+                      raise SystemExit(f"Expected source fragment not found in {p}: {old[:100]!r}")
+                  s = s.replace(old, new)
+              p.write_text(s, encoding="utf-8")
+
+          edit(Path("features/modules/movement/ElytraMotion.java"), [
+              ('    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);\n    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);',
+               '    private final Setting<Boolean> horizontalControl = new Setting<>("HorizontalControl", true);\n    private final Setting<Boolean> verticalControl = new Setting<>("VerticalControl", true);')
+          ])
+          edit(Path("features/modules/combat/Aura.java"), [
+              ("import thunder.hack.Nightcore;\n", "")
+          ])
+          edit(Path("features/modules/render/ElytraTrails.java"), [
+              ("player.getPos().add(0.0, player.getHeight() * 0.72, 0.0)",
+               "new Vec3d(player.getX(), player.getY(), player.getZ()).add(0.0, player.getHeight() * 0.72, 0.0)")
+          ])
+          edit(Path("gui/csgui/CsGui.java"), [
+              ("R2D.rect(themeX - 3.5f, themeY - 3.5f, 7, 7, 3.5f, themeColor);",
+               "R2D.rect(themeX - 3.5f, themeY - 3.5f, 7, 7, themeColor, 3.5f);"),
+              ("R2D.rect(themeX - 0.5f, themeY - 5.5f, 6, 6, 3, col(10, 10, 14, 200 * a));",
+               "R2D.rect(themeX - 0.5f, themeY - 5.5f, 6, 6, col(10, 10, 14, 200 * a), 3);"),
+              ("R2D.rect(toggleX, toggleY, WIDTH, SWITCH_HEIGHT, 5, col(r, g, b, (200 + 55 * progress) * a));",
+               "R2D.rect(toggleX, toggleY, WIDTH, SWITCH_HEIGHT, col(r, g, b, (200 + 55 * progress) * a), 5);"),
+              ("R2D.rect(knobX, toggleY + (SWITCH_HEIGHT - KNOB) / 2f, KNOB, KNOB, KNOB / 2f, col(255, 255, 255, 255 * a));",
+               "R2D.rect(knobX, toggleY + (SWITCH_HEIGHT - KNOB) / 2f, KNOB, KNOB, col(255, 255, 255, 255 * a), KNOB / 2f);")
+          ])
+          edit(Path("gui/mainmenu/account/AccountRenderer.java"), [
+              ("R2D.gradientRect(x, y, width, 22, headerColors, 6, 6, 0, 0);",
+               "R2D.gradientRect(x, y, width, 22, headerColors, 6);")
+          ])
+
+          p = root / "injection/MixinHeldItems.java"
+          s = p.read_text(encoding="utf-8")
+          s = s.replace("import net.minecraft.registry.Registries;\n",
+                        "import net.minecraft.registry.Registries;\nimport net.minecraft.registry.RegistryKey;\n")
+          s = s.replace("Registries.ITEM.getKey(item)", "Registries.ITEM.getKey(item).map(RegistryKey::getValue).orElse(null)")
+          s = s.replace("Registries.ITEM.getKey(mainHandItem)", "Registries.ITEM.getKey(mainHandItem).map(RegistryKey::getValue).orElse(null)")
+          s = s.replace("DataComponents.MAP_ID", "DataComponentTypes.MAP_ID")
+          s = s.replace("stack.getDisplayName()", "stack.getName()")
+          anchor = "    private void hmi$oneMap(MatrixStack m, OrderedRenderCommandQueue q, int l, float e, Arm a, float s, ItemStack st) {\n        this.renderMapInOneHand(m, q, l, e, a, s, st);\n    }\n"
+          helpers = anchor + """
+          
+              private float easeInOutBack(float x) {
+                  float c1 = 1.70158f;
+                  float c3 = c1 + 1.0f;
+                  return 1.0f + c3 * (float) Math.pow(x - 1.0f, 3) + c1 * (float) Math.pow(x - 1.0f, 2);
+              }
+
+              private void altSwing(MatrixStack matrices, Arm arm, float swingProgress) {
+                  this.hmi$attack(matrices, arm, swingProgress);
+              }
+
+              private void swingArm(float swingProgress, float equipProgress, MatrixStack matrices, int direction, Arm arm) {
+                  this.hmi$equip(matrices, arm, equipProgress);
+                  this.hmi$attack(matrices, arm, swingProgress);
+              }
+
+              private float getAttackDamage(ItemStack stack) {
+                  return (float) stack.getAttributeModifiers().modifiers().stream()
+                          .filter(entry -> entry.attribute().equals(EntityAttributes.ATTACK_DAMAGE))
+                          .mapToDouble(entry -> entry.modifier().value())
+                          .sum();
+              }
+          """
+          if "private float easeInOutBack(float x)" not in s:
+              if anchor not in s:
+                  raise SystemExit("Could not find MixinHeldItems helper insertion point")
+              s = s.replace(anchor, helpers, 1)
+          p.write_text(s, encoding="utf-8")
+          PY
+
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
